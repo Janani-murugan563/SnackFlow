@@ -1,383 +1,160 @@
-#  SnackFlow
+# SnackFlow — Smart Order-to-Audit Management System
 
-### Full-Stack Sales, Customer, Product & Order Management System
+A full-stack starter implementation with a React/Vite dashboard, FastAPI API, SQLAlchemy models and PostgreSQL support. The backend defaults to SQLite for a zero-configuration first run; set `DATABASE_URL` to PostgreSQL for the production-style setup.
 
-SnackFlow is a full-stack business management application designed to simplify the management of **customers, products, orders, and order items** through a centralized and user-friendly dashboard.
+## Features included
+- Overview dashboard with database-backed KPIs, order status distribution, top products and low-stock alerts.
+- Customer and product listing, search and create forms; update and delete APIs are available.
+- Order creation API with multiple line items, stock validation and stock deduction; status changes from the UI.
+- Inventory movements and stock history API.
+- Production batches; completing a batch adds produced quantity to inventory.
+- Invoice generation with configurable GST rate (API query parameter).
+- Dispatch record creation and listing.
+- Audit log for core create/update/delete/order/inventory/invoice/dispatch actions.
+- CSV sales export.
+- Responsive dark/light dashboard shell.
 
-The application combines a modern frontend with a REST API backend and relational database to provide an integrated platform for managing day-to-day sales and order operations.
+## 1. Required software
+- Python 3.11 or newer (3.12 recommended).
+- Node.js 20 LTS or newer and npm.
+- PostgreSQL 16 (optional if using the included SQLite default) or Docker Desktop.
+- Git (optional).
 
----
-
-## 🚀 Features
-
-### 📊 Dashboard
-- Centralized business overview
-- Customer statistics
-- Product statistics
-- Order statistics
-- Order item statistics
-- Visual representation of business data
-
-### 👥 Customer Management
-- View customer records
-- Add new customers
-- Search and manage customer information
-- Maintain customer contact details
-
-### 📦 Product Management
-- Manage product catalog
-- Add and view products
-- Manage product information
-- Track product-related data
-
-### 🛒 Order Management
-- Create and manage orders
-- Associate orders with customers
-- Manage order items
-- Track quantities and order information
-- View detailed order records
-
-### 📈 Analytics & Insights
-- Business statistics
-- Order-related insights
-- Customer and product data visualization
-- Centralized reporting through the dashboard
-
-### 🔗 REST API
-The application uses a FastAPI backend to provide API endpoints for communication between the frontend and database.
-
-FastAPI also provides interactive API documentation through Swagger UI.
-
----
-
-## 🏗️ System Architecture
-
-```text
-                    ┌──────────────────────┐
-                    │      SnackFlow       │
-                    │   React Frontend     │
-                    └──────────┬───────────┘
-                               │
-                         REST API / JSON
-                               │
-                               ▼
-                    ┌──────────────────────┐
-                    │      FastAPI         │
-                    │   Backend / API      │
-                    └──────────┬───────────┘
-                               │
-                         SQLAlchemy ORM
-                               │
-                               ▼
-                    ┌──────────────────────┐
-                    │      PostgreSQL      │
-                    │       Database       │
-                    └──────────────────────┘
+## 2. Python installation
+Install Python from https://www.python.org/downloads/ and enable **Add Python to PATH**. Verify:
+```powershell
+py --version
 ```
 
----
-
-## 🛠️ Tech Stack
-
-### Frontend
-- React
-- Vite
-- JavaScript
-- HTML5
-- CSS3
-
-### Backend
-- Python
-- FastAPI
-- SQLAlchemy
-- Pydantic
-
-### Database
-- PostgreSQL
-
-### Development Tools
-- Git
-- GitHub
-- VS Code
-- Swagger / OpenAPI
-
----
-
-## 📁 Project Structure
-
-```text
-SnackFlow/
-│
-├── backend/
-│   ├── database/
-│   ├── models/
-│   ├── schemas/
-│   ├── routes/
-│   ├── main.py
-│   └── requirements.txt
-│
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   ├── package.json
-│   └── vite.config.js
-│
-├── .env.example
-├── README.md
-└── seed_data.py
+## 3. Node.js installation
+Install Node.js LTS from https://nodejs.org/. Verify:
+```powershell
+node --version
+npm --version
 ```
 
-> The exact structure may vary depending on the current implementation.
+## 4. PostgreSQL setup
+Option A — Docker:
+```powershell
+docker compose up -d db
+```
+The compose file creates database `snackflow`, user `postgres`, password `change_this_password`, port `5432`. Change the password before using outside local development.
 
----
+Option B — Local PostgreSQL:
+Create a database named `snackflow`, then use your own user/password in `DATABASE_URL`.
 
-## 🗄️ Database
+## 5. Environment variables
+From the project root:
+```powershell
+Copy-Item .env.example .env
+```
+Edit `.env` and set:
+`DATABASE_URL=postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/snackflow`
 
-SnackFlow uses PostgreSQL as its relational database.
+If you want the quickest local demo, leave `DATABASE_URL` unset; the backend uses `sqlite:///./snackflow.db`.
 
-The main entities include:
-
-```text
-Customers
-    │
-    └── Orders
-           │
-           └── Order Items
-                    │
-                    └── Products
+Frontend:
+```powershell
+Copy-Item frontend/.env.example frontend/.env
 ```
 
-The development dataset contains:
-
-| Entity | Records |
-|---|---:|
-| Customers | 80 |
-| Products | 60 |
-| Orders | 100 |
-| Order Items | 160 |
-
----
-
-## ⚙️ Installation & Setup
-
-### 1. Clone the repository
-
-```bash
-git clone https://github.com/YOUR-USERNAME/SnackFlow.git
-cd SnackFlow
+## 6. Database connection and preservation
+- The app uses SQLAlchemy `create_all` to create missing tables. It does not drop tables.
+- Never run `backend/seed_demo.py` against a database containing records. It explicitly refuses to run when customers or products already exist.
+- Before connecting to an existing database, take a backup:
+```powershell
+pg_dump -U postgres -h localhost -p 5432 -F c -b -v -f ".\snackflow_backup.dump" snackflow
 ```
+Restore only into a separately verified target database:
+```powershell
+pg_restore -U postgres -h localhost -p 5432 -d snackflow_restore --clean --if-exists ".\snackflow_backup.dump"
+```
+Do not use `--clean` against your live database.
+- This fresh project package does not contain your previous local database file or records. To reuse an existing database, point `DATABASE_URL` to it only after backup and schema compatibility review. No existing data has been copied into this ZIP.
 
-### 2. Create a Python virtual environment
-
-```bash
+## 7. Backend dependency installation
+```powershell
+cd .\backend
 py -m venv .venv
-```
-
-Activate it on Windows:
-
-```powershell
 .\.venv\Scripts\Activate.ps1
+py -m pip install --upgrade pip
+pip install -r requirements.txt
+cd ..
 ```
+If PowerShell blocks activation, run:
+`Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass`
 
-### 3. Install backend dependencies
-
-```bash
-pip install -r backend\requirements.txt
-```
-
-### 4. Configure environment variables
-
-Create a `.env` file based on `.env.example`.
-
-Configure the PostgreSQL database connection and other required backend settings.
-
-Example:
-
-```env
-DATABASE_URL=postgresql://username:password@localhost:5432/snackflow
-```
-
-### 5. Start the FastAPI backend
-
-```bash
-python -m uvicorn backend.main:app --reload
-```
-
-Backend:
-
-```text
-http://localhost:8000
-```
-
-Swagger API documentation:
-
-```text
-http://localhost:8000/docs
-```
-
----
-
-## 💻 Frontend Setup
-
-Open a second terminal:
-
+## 8. Frontend dependency installation
 ```powershell
-cd frontend
+cd .\frontend
 npm install
+cd ..
+```
+
+## 9. Database schema / migrations
+On first backend startup, SQLAlchemy creates missing tables. This package does not yet include versioned Alembic migrations. For production deployment, add Alembic revisions and review generated SQL before applying to any populated database. `create_all` is not a substitute for migrations when altering existing tables.
+
+## 10. Backend startup
+From project root, with the virtual environment active:
+```powershell
+py -m uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+## 11. Frontend startup
+Open a second PowerShell terminal:
+```powershell
+cd .\frontend
 npm run dev
 ```
 
-The frontend will normally be available at:
+## 12. Local URLs
+- Frontend: http://localhost:5173
+- Backend root: http://localhost:8000
+- Health: http://localhost:8000/api/health
+- API documentation (Swagger): http://localhost:8000/docs
+- ReDoc: http://localhost:8000/redoc
 
+## 13. Optional demo data
+Only for a brand-new empty database:
+```powershell
+py -m backend.seed_demo
+```
+The optional generator creates 80 customers, 60 products and 100 orders (with 200 order items). It is deliberately separate from application startup and refuses to run if customers or products already exist. It is synthetic demo data, not a copy of your previous database.
+
+## 14. Common errors
+- `ModuleNotFoundError: No module named 'backend'`: run Uvicorn from the project root, not from inside `backend`.
+- `Connection refused` on port 5432: start PostgreSQL/Docker and verify the port.
+- `password authentication failed`: correct `DATABASE_URL` credentials.
+- Frontend cannot connect: ensure backend is running and `frontend/.env` has `VITE_API_URL=http://localhost:8000/api`; restart Vite after changing env.
+- `npm is not recognized`: reinstall Node.js LTS and reopen PowerShell.
+- PowerShell activation blocked: use the process-scoped execution policy command above.
+- Port in use: change the port in the Uvicorn or Vite command.
+- Existing records: do not run demo seed; back up first and review schema compatibility.
+
+## Project structure
 ```text
-http://localhost:5173
+SnackFlow_Complete_Project/
+├── backend/
+│   ├── database/connection.py
+│   ├── main.py
+│   ├── models.py
+│   ├── schemas.py
+│   ├── seed_demo.py
+│   └── requirements.txt
+├── frontend/
+│   ├── src/App.jsx
+│   ├── src/main.jsx
+│   ├── src/style.css
+│   ├── index.html
+│   └── package.json
+├── docker-compose.yml
+├── .env.example
+└── README.md
 ```
 
----
-
-## 🔄 Frontend–Backend Communication
-
-SnackFlow follows a client-server architecture.
-
-```text
-React UI
-   ↓
-HTTP Request
-   ↓
-FastAPI REST API
-   ↓
-SQLAlchemy
-   ↓
-PostgreSQL
-   ↓
-Response
-   ↓
-React UI
-```
-
-This allows the frontend to interact with persistent database records through the backend API.
-
----
-
-## 🔐 Environment Variables
-
-Sensitive configuration should be stored in environment variables rather than directly inside the source code.
-
-Example:
-
-```env
-DATABASE_URL=your_postgresql_connection_string
-```
-
-For deployment, configure these variables through the hosting platform rather than committing `.env` files to GitHub.
-
----
-
-## 📡 API Documentation
-
-FastAPI automatically provides interactive API documentation.
-
-After starting the backend, open:
-
-```text
-http://localhost:8000/docs
-```
-
-The Swagger interface can be used to inspect and test the available SnackFlow API endpoints.
-
----
-
-## 🧪 Testing
-
-The application can be tested by verifying:
-
-- Frontend loads successfully
-- Backend API starts successfully
-- Database connection works
-- Customer records can be accessed
-- Product records can be accessed
-- Orders can be accessed
-- Order items are correctly associated
-- Frontend API requests receive backend responses
-- Database changes persist correctly
-
----
-
-## 🌐 Deployment
-
-SnackFlow can be deployed using separate hosting services for the frontend and backend.
-
-Recommended architecture:
-
-```text
-┌─────────────────────────┐
-│      Vercel             │
-│   React Frontend        │
-└───────────┬─────────────┘
-            │
-            ▼
-┌─────────────────────────┐
-│      Render             │
-│   FastAPI Backend       │
-└───────────┬─────────────┘
-            │
-            ▼
-┌─────────────────────────┐
-│      PostgreSQL         │
-│     Hosted Database     │
-└─────────────────────────┘
-```
-
-Environment variables should be configured separately on each hosting platform.
-
----
-
-## 🎯 Project Objectives
-
-SnackFlow was developed with the following objectives:
-
-- Build a complete full-stack business management application
-- Provide centralized customer and product management
-- Simplify order management
-- Connect a modern frontend with a RESTful backend
-- Store business data using a relational database
-- Provide useful dashboard-level insights
-- Demonstrate practical full-stack development skills
-
----
-
-## 🔮 Future Enhancements
-
-Potential improvements include:
-
-- Role-based authentication and authorization
-- Advanced sales forecasting
-- Automated reports
-- PDF invoice generation
-- Excel/CSV exports
-- Real-time notifications
-- Advanced inventory management
-- Cloud-based analytics
-- Mobile application
-- AI-powered sales and demand prediction
-
----
-
-## 👩‍💻 Developer
-
-**Janani M**
-
-B.Tech Artificial Intelligence & Data Science  
-Rajalakshmi Institute of Technology, Chennai
-
----
-
-## ⭐ Project
-
-If you find SnackFlow useful, consider giving the repository a ⭐ on GitHub.
-
----
-
-### 📌 Note
-
-SnackFlow is an academic/full-stack development project created to demonstrate practical implementation of frontend development, REST APIs, database management, and end-to-end application integration.
+## Known limitations
+- The sales chart currently shows a weekly scaffold; historical daily/weekly/monthly aggregation endpoint is not implemented yet.
+- Customer/product edit and delete controls are available as API endpoints but not yet exposed in the UI.
+- Invoice PDF generation, Excel export, user authentication/roles, notification centre, full date filtering, dispatch status editing and Alembic migrations are not implemented.
+- GST default in the UI is 5%; confirm the applicable HSN/SAC and GST rate with a qualified accountant before issuing real invoices.
+- The backend has been authored in this environment, but it has not been run against your machine's PostgreSQL instance or browser. Run the verification commands above before submission.
